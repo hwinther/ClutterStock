@@ -5,7 +5,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
-    <PackageReference Include="StackExchange.Redis" Version="3.4.31" />
+    <PackageReference Include="StackExchange.Redis" Version="3.4.35" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Domain.Abstractions\Domain.Abstractions.csproj" />
