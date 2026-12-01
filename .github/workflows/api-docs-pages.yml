@@ -245,7 +245,7 @@ jobs:
           --configuration Release
 
       - name: Generate coverage HTML + JSON summary (ReportGenerator)
-        uses: danielpalme/ReportGenerator-GitHub-Action@861674232075b2c6bd1405a04c4bb9b150653e81 # v5.5.12
+        uses: danielpalme/ReportGenerator-GitHub-Action@5f3701a41d14548c9b8e575a5c235230e515cbc0 # v5.6.0
         with:
           reports: "${{ github.workspace }}/${{ env.DOTNET_WORKING_DIRECTORY }}/**/TestResults/**/coverage.cobertura.*.xml"
           targetdir: "${{ github.workspace }}/coverage-html-dotnet"
@@ -297,7 +297,7 @@ jobs:
         run: npm run coverage:ci -- --coverage.include=app/**/*.ts --coverage.include=app/**/*.tsx
 
       - name: Generate coverage HTML (ReportGenerator)
-        uses: danielpalme/ReportGenerator-GitHub-Action@861674232075b2c6bd1405a04c4bb9b150653e81 # v5.5.12
+        uses: danielpalme/ReportGenerator-GitHub-Action@5f3701a41d14548c9b8e575a5c235230e515cbc0 # v5.6.0
         with:
           reports: "${{ github.workspace }}/${{ env.NODE_WORKING_DIRECTORY }}/coverage/cobertura-coverage.xml"
           targetdir: "${{ github.workspace }}/coverage-html-node"
