@@ -22,7 +22,7 @@ RUN npm run build
 # Pinned to the digest so Dependabot (docker, weekly) opens a PR when Google rebuilds the image with
 # Debian security fixes; an unpinned tag only changed whenever the frontend happened to be rebuilt.
 # The nonroot variant runs as uid 65532 by itself, not only when the cluster's securityContext says so.
-FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:a84242e747fbb5aaaa0180c273b6f7130ca34b3300082192ef58eea96089eb3c
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:077050cf9333a4f9e51239fa2d51edb4cb1d31047eb23bfc428a2b33218ddb98
 WORKDIR /app
 COPY ./package.json /app/
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
