@@ -2,6 +2,7 @@
   "platformOptions": {
     "Coverlet": {
       "include": "[Api]*,[Contracts]*,[Domain]*,[Entities]*,[Infrastructure]*,[Migrator]*",
+      "excludeByFile": "**/obj/**,**/*.g.cs",
       "excludeByAttribute": "ExcludeFromCodeCoverage,ExcludeFromCodeCoverageAttribute,GeneratedCodeAttribute,CompilerGeneratedAttribute"
     }
   }
