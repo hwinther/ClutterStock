@@ -392,7 +392,7 @@ jobs:
 
       - name: Render, validate, push and sign
         id: push
-        uses: hwinther/reusable-workflows/.github/actions/manifests@337c494b2d21cebbb72f7dc10c02993da1bdf988 # v2.41.1
+        uses: hwinther/reusable-workflows/.github/actions/manifests@79d92560bd4f25499ba70ceaf1ee54027d891208 # v2.44.0
         with:
           mode: push
           artifact: ghcr.io/hwinther/clutterstock/manifests
@@ -447,7 +447,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Post or update preview-URL sticky comment
-        uses: hwinther/reusable-workflows/.github/actions/sticky-pr-comment@337c494b2d21cebbb72f7dc10c02993da1bdf988 # v2.41.1
+        uses: hwinther/reusable-workflows/.github/actions/sticky-pr-comment@79d92560bd4f25499ba70ceaf1ee54027d891208 # v2.44.0
         with:
           github_token: ${{ github.token }}
           comment_identifier: clutterstock-preview-env
