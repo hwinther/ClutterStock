@@ -1,0 +1,32 @@
+# Temporary: tests hwinther/reusable-workflows#305 (dotnet-build coverage) before release. Do not merge.
+name: rw305 coverage test
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  dotnet-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      checks: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: build
+        uses: hwinther/reusable-workflows/.github/actions/dotnet-build@49882b7885d46e2e8bb6cb655fdab560c0d0e16e # rw#305
+        with:
+          dotnet_version: "11.0.x"
+          working_directory: "backend"
+          solution_file: "ClutterStock.slnx"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Show the summary line
+        env:
+          SUMMARY: ${{ steps.build.outputs.summary }}
+        run: echo "summary=$SUMMARY"
