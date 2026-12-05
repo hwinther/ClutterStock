@@ -69,7 +69,46 @@ public sealed class ConcurrentDeleteTests : IClassFixture<ClutterStockApiFactory
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    /// <summary>Deletes every modified room from the database just before EF Core saves it.</summary>
+    [Fact]
+    public async Task Delete_RoomDeletedBeforeTheSave_Returns404()
+    {
+        int roomId;
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationContext>();
+            var location = new Location
+            {
+                Name = "Home",
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            };
+
+            db.Locations.Add(location);
+            await db.SaveChangesAsync(Ct);
+            var room = new Room
+            {
+                LocationId = location.Id,
+                Name = "Garage",
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            };
+
+            db.Rooms.Add(room);
+            await db.SaveChangesAsync(Ct);
+            roomId = room.Id;
+        }
+
+        using var racing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                                                                                                     services.ConfigureDbContext<ApplicationContext>(options =>
+                                                                                                                                                         options.AddInterceptors(new DeleteRoomBeforeSaveInterceptor()))));
+
+        var client = racing.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(TestAuthHandler.SchemeName);
+
+        var response = await client.DeleteAsync($"/api/v1/rooms/{roomId}", Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    /// <summary>Deletes every modified or deleted room from the database just before EF Core saves it.</summary>
     private sealed class DeleteRoomBeforeSaveInterceptor : SaveChangesInterceptor
     {
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
@@ -78,7 +117,7 @@ public sealed class ConcurrentDeleteTests : IClassFixture<ClutterStockApiFactory
         {
             var context = eventData.Context!;
             foreach (var entry in context.ChangeTracker.Entries<Room>()
-                                         .Where(static e => e.State == EntityState.Modified))
+                                         .Where(static e => e.State is EntityState.Modified or EntityState.Deleted))
             {
                 await context.Database.ExecuteSqlAsync($"""DELETE FROM "Room" WHERE "Id" = {entry.Entity.Id}""",
                                                        cancellationToken);
