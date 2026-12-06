@@ -593,7 +593,7 @@ jobs:
       # Backend/frontend line coverage from this run's reports, the rest from the quality summary
       # of the main E2E run (reusable badges action; docs/badges.md in reusable-workflows).
       - name: Render badges
-        uses: hwinther/reusable-workflows/.github/actions/badges@79d92560bd4f25499ba70ceaf1ee54027d891208 # v2.44.0
+        uses: hwinther/reusable-workflows/.github/actions/badges@cbbc76a3f65c54c8855aa785c6aba0841d3ae23b # v2.49.0
         with:
           quality_summary: quality-summary/summary.json
           backend_summary_json: dotnet-summary/Summary.json

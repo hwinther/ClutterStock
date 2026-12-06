@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   stryker:
-    uses: hwinther/reusable-workflows/.github/workflows/stryker.yml@79d92560bd4f25499ba70ceaf1ee54027d891208 # v2.44.0
+    uses: hwinther/reusable-workflows/.github/workflows/stryker.yml@cbbc76a3f65c54c8855aa785c6aba0841d3ae23b # v2.49.0
     permissions:
       contents: read
       actions: write
