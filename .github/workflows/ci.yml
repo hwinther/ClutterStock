@@ -18,7 +18,7 @@ jobs:
       checks: write
       pull-requests: write
       packages: read
-    uses: hwinther/reusable-workflows/.github/workflows/pr-build.yml@0f58616b20179000310b213911e7c9f289a2043d # reusable-workflows#327, test only
+    uses: hwinther/reusable-workflows/.github/workflows/pr-build.yml@d31b759a18cdf5606b939fd62302b99cdf1b013d # reusable-workflows#327, test only
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     with:
       node_enabled: true
