@@ -1,4 +1,4 @@
-# Test only (reusable-workflows#327): measure what Semgrep finds in the whole repo today. Do not merge.
+# Test only (reusable-workflows#327): compare Semgrep CE and Opengrep on the C# backend. Do not merge.
 name: Semgrep full scan (test)
 
 on:
@@ -16,39 +16,89 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: default
-            config: "p/default"
-          - name: languages
-            config: "p/csharp p/typescript p/react p/dockerfile p/secrets"
-          - name: security-audit
-            config: "p/security-audit p/owasp-top-ten"
+          - name: semgrep-csharp
+            tool: semgrep
+            config: "p/csharp"
+          - name: semgrep-broad
+            tool: semgrep
+            config: "p/default p/csharp p/security-audit p/secrets"
+          - name: opengrep-registry
+            tool: opengrep
+            config: "p/default p/csharp p/security-audit p/secrets"
+          - name: opengrep-rules
+            tool: opengrep
+            config: "rules"
+          - name: opengrep-interfile
+            tool: opengrep
+            config: "rules-interfile"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.tool == 'semgrep'
         with:
           python-version: "3.13"
-      - name: Scan
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: matrix.tool == 'opengrep'
+      - name: Install Opengrep (signature checked)
+        if: matrix.tool == 'opengrep'
         env:
-          CONFIG: ${{ matrix.config }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: v2.2.0
         run: |
           set -euo pipefail
-          pip install --quiet "semgrep==1.189.0"
-          args=(scan --metrics=off --disable-version-check --quiet --json-output="${RUNNER_TEMP}/out.json")
-          read -ra configs <<< "$CONFIG"
-          for c in "${configs[@]}"; do args+=(--config "$c"); done
+          dir="${RUNNER_TEMP}/opengrep"; mkdir -p "$dir"; cd "$dir"
+          gh release download "$VERSION" -R opengrep/opengrep -p 'opengrep_linux_x86*'
+          for f in opengrep_linux_x86.cert opengrep_linux_x86.sig; do
+            if ! grep -q 'BEGIN' "$f" && base64 -d "$f" > "$f.dec" 2>/dev/null; then mv "$f.dec" "$f"; fi
+          done
+          cosign verify-blob --certificate opengrep_linux_x86.cert --signature opengrep_linux_x86.sig \
+            --certificate-identity-regexp '^https://github.com/opengrep/opengrep/' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com opengrep_linux_x86
+          chmod +x opengrep_linux_x86 && mv opengrep_linux_x86 opengrep
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Fetch the opengrep-rules C# rules
+        if: startsWith(matrix.config, 'rules')
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 https://github.com/opengrep/opengrep-rules.git "${RUNNER_TEMP}/opengrep-rules"
+          mkdir -p "${RUNNER_TEMP}/rules"
+          # Rule files only, not their test targets.
+          find "${RUNNER_TEMP}/opengrep-rules/csharp" -name '*.yaml' -exec cp {} "${RUNNER_TEMP}/rules/" \;
+          ls "${RUNNER_TEMP}/rules" | wc -l
+      - name: Mark the taint rules interfile
+        if: matrix.config == 'rules-interfile'
+        run: |
+          set -euo pipefail
+          n=0
+          for f in "${RUNNER_TEMP}"/rules/*.yaml; do
+            if yq -e '.rules[] | select(.mode == "taint")' "$f" > /dev/null 2>&1; then
+              yq -i '(.rules[] | select(.mode == "taint")).options.taint_interfile = true' "$f"; n=$((n+1))
+            fi
+          done
+          echo "Taint rule files marked interfile: $n"
+      - name: Scan the backend
+        env:
+          TOOL: ${{ matrix.tool }}
+          CONFIG: ${{ matrix.config }}
+        run: |
+          set -uo pipefail
+          [ "$TOOL" = semgrep ] && pip install --quiet "semgrep==1.189.0"
+          args=(scan --metrics=off --disable-version-check --json -o "${RUNNER_TEMP}/out.json")
+          case "$CONFIG" in
+            rules) args+=(--config "${RUNNER_TEMP}/rules") ;;
+            rules-interfile) args+=(--config "${RUNNER_TEMP}/rules" --enable-interfile) ;;
+            *) read -ra configs <<< "$CONFIG"; for c in "${configs[@]}"; do args+=(--config "$c"); done ;;
+          esac
+          "$TOOL" --version
           start=$(date +%s)
-          semgrep "${args[@]}" > /dev/null
-          echo "Duration: $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
-          {
-            echo "## ${CONFIG}: $(jq '.results | length' "${RUNNER_TEMP}/out.json") findings, $(jq '.errors | length' "${RUNNER_TEMP}/out.json") errors"
-            echo '```'
-            jq -r '.results[] | "\(.extra.severity)\t\(.check_id)\t\(.path):\(.start.line)"' "${RUNNER_TEMP}/out.json" | sort | head -200
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          "$TOOL" "${args[@]}" backend/ 2>&1 | tail -n 30
+          echo "exit=${PIPESTATUS[0]} duration=$(( $(date +%s) - start ))s"
+          jq -r '.results[] | "\(.extra.severity)\t\(.check_id|split(".")|last)\t\(.path):\(.start.line)"' "${RUNNER_TEMP}/out.json" | sort
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
-          name: semgrep-full-${{ matrix.name }}
+          name: sast-${{ matrix.name }}
           path: ${{ runner.temp }}/out.json
           retention-days: 3
