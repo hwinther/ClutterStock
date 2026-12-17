@@ -156,8 +156,8 @@
       },
       "Microsoft.Bcl.Cryptography": {
         "type": "Transitive",
-        "resolved": "10.0.2",
-        "contentHash": "LG9Yll3B5aNpxv0+D47g6LiOiKBIlodhcHdQwcYzo8VeexFLGqx5ymetmA2aBRyo9cCcWsQWrFsdbsr8LvmWDw=="
+        "resolved": "11.0.1",
+        "contentHash": "CYI06VIq2Xm76J/WxgJTVXwnMzppWrRJ/2ry830J7kNyVsxaLx6dL+ZGa0KRtLSP07UNS6BW+AXYUdDC/11SDQ=="
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
@@ -745,6 +745,7 @@
           "Infrastructure": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.0, )",
+          "Microsoft.Bcl.Cryptography": "[11.0.1, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[11.0.0, )",
           "Npgsql.OpenTelemetry": "[11.0.0, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
