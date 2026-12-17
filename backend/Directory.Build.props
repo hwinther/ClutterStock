@@ -4,6 +4,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Sonar rules that are reported but do not break the build: S1135 TODO comments (open work, not
+         defects), and the style-only S3267 loops as LINQ, S3358 nested ternaries, S1075 hard-coded URIs
+         and S125 commented-out code. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);S1135;S3267;S3358;S1075;S125</WarningsNotAsErrors>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <DisableImplicitNuGetFallbackFolder>true</DisableImplicitNuGetFallbackFolder>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
