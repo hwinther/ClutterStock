@@ -18,7 +18,7 @@ namespace ClutterStock.Api.Tests.Items;
 ///     suite.
 /// </summary>
 [Collection("ApplicationContext")]
-public sealed class ItemChangeNotifierTests : IAsyncLifetime, IAsyncDisposable
+public sealed class ItemChangeNotifierTests : IAsyncLifetime
 {
     private readonly RecordingNotifier _notifier = new();
     private ApplicationContext _context = null!;
