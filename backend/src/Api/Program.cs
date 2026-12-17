@@ -117,7 +117,7 @@ app.MapHealthChecks("/healthz/ready", readiness)
 app.MapDiscoveredEndpoints();
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();
 
 namespace ClutterStock.Api
 {

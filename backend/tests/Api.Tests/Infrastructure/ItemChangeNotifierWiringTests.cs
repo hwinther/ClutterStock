@@ -76,7 +76,11 @@ public sealed class ItemChangeNotifierWiringTests
     {
         var notifier = new NullItemChangeNotifier();
 
-        await notifier.PublishAsync(new ItemCreated(1, 2), TestContext.Current.CancellationToken);
+        var publish = notifier.PublishAsync(new ItemCreated(1, 2), TestContext.Current.CancellationToken);
+
+        // Nothing to wait for: the task is already finished, and finished without a fault.
+        Assert.True(publish.IsCompletedSuccessfully);
+        await publish;
     }
 
     [Fact]

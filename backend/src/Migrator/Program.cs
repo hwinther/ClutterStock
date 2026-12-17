@@ -47,19 +47,21 @@ static (string? Connection, string? Target) ParseArguments(string[] args)
 {
     string? connection = null;
     string? target = null;
-    for (var i = 0; i < args.Length; i++)
+    var i = 0;
+    while (i < args.Length)
     {
-        if (args[i] == "--target")
+        var arg = args[i++];
+        if (arg == "--target")
         {
-            if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]))
+            if (i >= args.Length || string.IsNullOrWhiteSpace(args[i]))
                 throw new ArgumentException("--target needs a migration name or id.");
 
-            target = args[++i].Trim();
+            target = args[i++].Trim();
         }
-        else if (args[i].StartsWith("--", StringComparison.Ordinal))
-            throw new ArgumentException($"Unknown option {args[i]}. Usage: Migrator [connection-string] [--target <migration>]");
+        else if (arg.StartsWith("--", StringComparison.Ordinal))
+            throw new ArgumentException($"Unknown option {arg}. Usage: Migrator [connection-string] [--target <migration>]");
         else if (connection is null)
-            connection = args[i];
+            connection = arg;
         else
             throw new ArgumentException("Only one connection string argument is allowed.");
     }
