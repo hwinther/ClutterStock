@@ -42,7 +42,7 @@ public class CanaryController(CanaryDbContext db, CanaryService service, HttpCli
 
     // 6. Path traversal
     [HttpGet("file")]
-    public string File([FromQuery] string name) => System.IO.File.ReadAllText(Path.Combine("/data", name));
+    public string ReadFile([FromQuery] string name) => System.IO.File.ReadAllText(Path.Combine("/data", name));
 
     // 7. Open redirect
     [HttpGet("redirect")]
@@ -92,7 +92,7 @@ public class CanaryController(CanaryDbContext db, CanaryService service, HttpCli
 
     // 13. Unvalidated regex from user input (ReDoS)
     [HttpGet("regex")]
-    public bool Regex([FromQuery] string pattern, [FromQuery] string input) =>
+    public bool MatchRegex([FromQuery] string pattern, [FromQuery] string input) =>
         System.Text.RegularExpressions.Regex.IsMatch(input, pattern);
 
     // 14. Hard-coded credential in a connection string
