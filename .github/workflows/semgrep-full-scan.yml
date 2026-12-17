@@ -1,0 +1,43 @@
+# Test only (reusable-workflows#327): measure what Semgrep finds in the whole repo today. Do not merge.
+name: Semgrep full scan (test)
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        config: ["p/default", "p/csharp p/typescript p/react p/dockerfile p/secrets"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Scan
+        env:
+          CONFIG: ${{ matrix.config }}
+        run: |
+          set -euo pipefail
+          pip install --quiet "semgrep==1.189.0"
+          args=(scan --metrics=off --disable-version-check --quiet --json-output="${RUNNER_TEMP}/out.json")
+          read -ra configs <<< "$CONFIG"
+          for c in "${configs[@]}"; do args+=(--config "$c"); done
+          start=$(date +%s)
+          semgrep "${args[@]}" > /dev/null
+          echo "Duration: $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## ${CONFIG}: $(jq '.results | length' "${RUNNER_TEMP}/out.json") findings, $(jq '.errors | length' "${RUNNER_TEMP}/out.json") errors"
+            echo '```'
+            jq -r '.results[] | "\(.extra.severity)\t\(.check_id)\t\(.path):\(.start.line)"' "${RUNNER_TEMP}/out.json" | sort | head -200
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
