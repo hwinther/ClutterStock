@@ -41,6 +41,8 @@ public static class RandomTests
             Notes = "notes"
         };
 
+        Assert.Equal(100, test2.Id);
+        Assert.Equal(itemEntity.Name, test2.Name);
         Assert.Equal("notes", test3.Notes);
         Assert.NotNull(test3.Name);
     }

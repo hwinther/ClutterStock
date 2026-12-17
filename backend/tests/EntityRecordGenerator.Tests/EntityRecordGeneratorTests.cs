@@ -117,7 +117,7 @@ public class EntityRecordGeneratorTests
         // Use references from the current runtime so BCL types (DateTime, etc.) resolve
         var refs = GetMetadataReferences();
 
-        var entityTrees = entitySources.Select(static s => CSharpSyntaxTree.ParseText(s))
+        var entityTrees = entitySources.Select(s => CSharpSyntaxTree.ParseText(s, cancellationToken: cancellationToken))
                                        .ToArray();
 
         var entitiesCompilation = CSharpCompilation.Create(
@@ -135,7 +135,7 @@ public class EntityRecordGeneratorTests
 
         var hostCompilation = CSharpCompilation.Create(
             "SeedData",
-            [CSharpSyntaxTree.ParseText("// host")],
+            [CSharpSyntaxTree.ParseText("// host", cancellationToken: cancellationToken)],
             [entitiesRef, MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
@@ -145,7 +145,7 @@ public class EntityRecordGeneratorTests
 
         var generated = runResult.GeneratedTrees.Length > 0
             ? runResult.GeneratedTrees[0]
-                       .GetText()
+                       .GetText(cancellationToken)
                        .ToString()
             : "";
 

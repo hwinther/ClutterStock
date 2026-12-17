@@ -131,7 +131,7 @@ public sealed class ItemsApiTests : IClassFixture<ClutterStockApiFactory>, IAsyn
 
         var created = await response.Content.ReadFromJsonAsync<ItemResponse>(Ct);
         Assert.NotNull(created);
-        Assert.Equal(roomId, created!.RoomId);
+        Assert.Equal(roomId, created.RoomId);
         Assert.Equal("Drill", created.Name);
         Assert.True(created.Id > 0);
     }
@@ -171,8 +171,8 @@ public sealed class ItemsApiTests : IClassFixture<ClutterStockApiFactory>, IAsyn
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var items = await response.Content.ReadFromJsonAsync<IReadOnlyList<ItemResponse>>(Ct);
         Assert.NotNull(items);
-        Assert.Single(items!);
-        Assert.Equal("Hammer", items![0].Name);
+        Assert.Single(items);
+        Assert.Equal("Hammer", items[0].Name);
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public sealed class ItemsApiTests : IClassFixture<ClutterStockApiFactory>, IAsyn
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var updated = await response.Content.ReadFromJsonAsync<ItemResponse>(Ct);
         Assert.NotNull(updated);
-        Assert.Equal("Renamed", updated!.Name);
+        Assert.Equal("Renamed", updated.Name);
         Assert.Equal("newdesc", updated.Description);
         Assert.NotNull(updated.UpdatedAtUtc);
     }

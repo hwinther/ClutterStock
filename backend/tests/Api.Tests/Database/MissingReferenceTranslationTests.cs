@@ -12,7 +12,7 @@ namespace ClutterStock.Api.Tests.Database;
 ///     translation, and the fact that everything else stays a plain <see cref="DbUpdateException" />.
 /// </summary>
 [Collection("ApplicationContext")]
-public sealed class MissingReferenceTranslationTests : IAsyncLifetime, IAsyncDisposable
+public sealed class MissingReferenceTranslationTests : IAsyncLifetime
 {
     private ApplicationContext _context = null!;
     private PostgreSqlDefaultConfiguration _postgres = null!;
@@ -41,7 +41,7 @@ public sealed class MissingReferenceTranslationTests : IAsyncLifetime, IAsyncDis
     [Fact]
     public async Task SaveChangesAsync_ForeignKeyPointingNowhere_ThrowsMissingReference()
     {
-        var room = await SeedRoomAsync();
+        await SeedRoomAsync();
         _context.ChangeTracker.Clear();
 
         // RoomId 999999 satisfies every DataAnnotations rule and every column constraint, so the

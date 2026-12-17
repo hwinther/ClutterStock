@@ -7,7 +7,7 @@ using Npgsql;
 namespace ClutterStock.Api.Tests.Database;
 
 [Collection("ApplicationContext")]
-public class ApplicationContextTests : IAsyncLifetime, IAsyncDisposable
+public class ApplicationContextTests : IAsyncLifetime
 {
     private ApplicationContext _context = null!;
     private PostgreSqlDefaultConfiguration _postgreSqlContainer = null!;

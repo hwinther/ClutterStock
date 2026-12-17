@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text;
 using System.Xml;
 using Microsoft.CodeAnalysis;
@@ -25,7 +26,7 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
                     if (!entityTypes.Any())
                         return;
 
-                    var source = GenerateSeedDataRecords(compilation, entityTypes);
+                    var source = GenerateSeedDataRecords(entityTypes);
                     productionContext.AddSource("EntitySeedData.g.cs", SourceText.From(source, Encoding.UTF8));
                 }
                 catch (Exception ex)
@@ -48,7 +49,6 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
     private static ImmutableArray<INamedTypeSymbol> GetEntityTypes(Compilation compilation)
     {
         var results = ImmutableArray.CreateBuilder<INamedTypeSymbol>();
-        var comparer = SymbolEqualityComparer.Default;
 
         foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols)
         {
@@ -106,9 +106,9 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
             if (entityTypes.Any(e => comparer.Equals(e, type)))
                 return true;
 
-            if (named.OriginalDefinition?.ToDisplayString() == "System.Collections.Generic.ICollection<T>")
-                if (named.TypeArguments.Length == 1 && entityTypes.Any(e => comparer.Equals(e, named.TypeArguments[0])))
-                    return true;
+            if (named.OriginalDefinition?.ToDisplayString() == "System.Collections.Generic.ICollection<T>" &&
+                named.TypeArguments.Length == 1 && entityTypes.Any(e => comparer.Equals(e, named.TypeArguments[0])))
+                return true;
         }
 
         return false;
@@ -213,41 +213,6 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
         return "default";
     }
 
-    /// <summary>Returns example value as text for XML doc &lt;example&gt; (human-readable, XML-safe).</summary>
-    private static string GetExampleForXmlDoc(ITypeSymbol type)
-    {
-        if (type is INamedTypeSymbol named && named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
-            return "null";
-
-        switch (type.SpecialType)
-        {
-            case SpecialType.System_String:
-                return "";
-            case SpecialType.System_Int32:
-            case SpecialType.System_Int64:
-            case SpecialType.System_Int16:
-            case SpecialType.System_UInt32:
-            case SpecialType.System_UInt64:
-            case SpecialType.System_UInt16:
-            case SpecialType.System_Byte:
-            case SpecialType.System_SByte:
-                return "0";
-            case SpecialType.System_Boolean:
-                return "false";
-            case SpecialType.System_Decimal:
-            case SpecialType.System_Single:
-            case SpecialType.System_Double:
-                return "0";
-            case SpecialType.System_DateTime:
-                return "default";
-        }
-
-        if (type.IsReferenceType || type.NullableAnnotation == NullableAnnotation.Annotated)
-            return "null";
-
-        return "default";
-    }
-
     /// <summary>
     ///     Tries to get the default value expression from the entity property's initializer (e.g. = string.Empty, = 0, =
     ///     []). Returns null when not available (e.g. from metadata).
@@ -270,7 +235,7 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
     }
 
     /// <summary>Tries to get the &lt;example&gt; value from the entity property's XML doc when available (e.g. from source).</summary>
-    private static string? TryGetExampleFromEntityProperty(IPropertySymbol property, Compilation compilation)
+    private static string? TryGetExampleFromEntityProperty(IPropertySymbol property)
     {
         var xml = property.GetDocumentationCommentXml(expandIncludes: true, cancellationToken: default);
         if (string.IsNullOrWhiteSpace(xml))
@@ -305,7 +270,7 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
     ///     Handles special placeholders like generate(int), generate(guid), generate(utcnow). Returns null if not a
     ///     special value.
     /// </summary>
-    private static string? TryGetSpecialValueExpression(string trimmed, ITypeSymbol type)
+    private static string? TryGetSpecialValueExpression(string trimmed)
     {
         if (!trimmed.StartsWith("generate(", StringComparison.OrdinalIgnoreCase))
             return null;
@@ -370,7 +335,7 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
         if (trimmed.Equals("null", StringComparison.OrdinalIgnoreCase))
             return "null";
 
-        var special = TryGetSpecialValueExpression(trimmed, type);
+        var special = TryGetSpecialValueExpression(trimmed);
         if (special != null)
             return special;
 
@@ -410,14 +375,14 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
             case SpecialType.System_Double:
                 return double.TryParse(trimmed, out var d) ? d + "d" : GetDefaultValueExpression(type);
             case SpecialType.System_DateTime:
-                if (DateTime.TryParse(trimmed, out _))
+                if (DateTime.TryParse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
                     return "System.DateTime.Parse(\"" + EscapeCSharpString(trimmed) + "\")";
 
                 return GetDefaultValueExpression(type);
         }
 
         if (type.ToDisplayString()
-                .IndexOf("DateTimeOffset", StringComparison.Ordinal) >= 0 && DateTimeOffset.TryParse(trimmed, out _))
+                .IndexOf("DateTimeOffset", StringComparison.Ordinal) >= 0 && DateTimeOffset.TryParse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
             return "System.DateTimeOffset.Parse(\"" + EscapeCSharpString(trimmed) + "\")";
 
         if (type is IArrayTypeSymbol arr && arr.ElementType.SpecialType == SpecialType.System_Byte)
@@ -456,7 +421,7 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
                .Replace("\t", "\\t");
     }
 
-    private static string GenerateSeedDataRecords(Compilation compilation, ImmutableArray<INamedTypeSymbol> entityTypes)
+    private static string GenerateSeedDataRecords(ImmutableArray<INamedTypeSymbol> entityTypes)
     {
         var sb = new StringBuilder();
         var comparer = SymbolEqualityComparer.Default;
@@ -489,7 +454,7 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
             sb.AppendLine("{");
             foreach (var p in dataProps)
             {
-                var exampleText = TryGetExampleFromEntityProperty(p, compilation);
+                var exampleText = TryGetExampleFromEntityProperty(p);
                 if (exampleText != null && !string.IsNullOrEmpty(exampleText))
                     sb.Append("    /// <example>")
                       .Append(EscapeForXmlDoc(exampleText))
@@ -526,7 +491,7 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
             sb.AppendLine("    {");
             foreach (var p in dataProps)
             {
-                var exampleForInit = TryGetExampleFromEntityProperty(p, compilation);
+                var exampleForInit = TryGetExampleFromEntityProperty(p);
                 var defaultFromEntity = TryGetDefaultValueFromEntityProperty(p);
                 var initValue = exampleForInit != null && exampleForInit.Length > 0
                     ? GetExampleValueExpression(exampleForInit, p.Type)
