@@ -85,7 +85,8 @@ jobs:
         run: |
           set -uo pipefail
           [ "$TOOL" = semgrep ] && pip install --quiet "semgrep==1.189.0"
-          args=(scan --metrics=off --disable-version-check --json -o "${RUNNER_TEMP}/out.json")
+          args=(scan --json -o "${RUNNER_TEMP}/out.json")
+          [ "$TOOL" = semgrep ] && args+=(--metrics=off --disable-version-check)
           case "$CONFIG" in
             rules) args+=(--config "${RUNNER_TEMP}/rules") ;;
             rules-interfile) args+=(--config "${RUNNER_TEMP}/rules" --enable-interfile) ;;
