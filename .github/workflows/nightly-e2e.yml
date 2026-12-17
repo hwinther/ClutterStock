@@ -141,7 +141,7 @@ jobs:
       # api-docs-pages.yml picks them up on the workflow_run trigger for /badges/ on Pages.
       - name: Generate e2e + Lighthouse + nightly status badge SVGs
         if: ${{ success() || failure() }}
-        uses: hwinther/reusable-workflows/.github/actions/badges@949a74d8ab2d82d0263ad830913f7823f30e3f21 # v2.53.0
+        uses: hwinther/reusable-workflows/.github/actions/badges@a06a4e2c50c67c1c7e8cef8985971b07d5b3479e # v2.54.0
         with:
           e2e_cobertura: e2e/monocart-coverage/cobertura-coverage.xml
           lighthouse_json: e2e/monocart-report/lighthouse-home.json
