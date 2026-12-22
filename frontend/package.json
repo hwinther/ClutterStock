@@ -63,6 +63,9 @@
     },
     "typed-rest-client": {
       "qs": "6.17.1"
+    },
+    "gaxios": {
+      "rimraf": "6.1.6"
     }
   }
 }
