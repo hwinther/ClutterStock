@@ -107,10 +107,12 @@ jobs:
 
       - name: Run Artillery load test
         working-directory: e2e
+        env:
+          OVERRIDES: ${{ steps.phases.outputs.overrides }}
         run: |
           npx artillery run \
             --output load-report.json \
-            --overrides '${{ steps.phases.outputs.overrides }}' \
+            --overrides "${OVERRIDES}" \
             load/clutterstock.yml
 
       # `artillery report` is deprecated in v2 but still functional. If it ever

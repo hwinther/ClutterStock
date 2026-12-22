@@ -81,6 +81,8 @@ env:
   PANDOC_DOCKER_IMAGE: "pandoc/minimal:3.7"
   MERMAID_CLI_DOCKER_IMAGE: "minlag/mermaid-cli:11.4.2"
 
+# No setup-dotnet or setup-node caches in this workflow: it also runs on release tags and
+# publishes what it builds, so a poisoned cache entry would end up in the published site.
 jobs:
   build-api-docs:
     runs-on: ubuntu-latest
@@ -104,13 +106,11 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
-          cache-dependency-path: "${{ env.DOTNET_WORKING_DIRECTORY }}/**/packages.lock.json"
 
       - name: Restore and publish API
         run: |
           dotnet restore --locked-mode ${{ env.DOTNET_SOLUTION_FILE }}
-          dotnet publish ${{ env.API_PROJECT }} -c Debug --no-restore -p:InformationalVersion=${{ github.ref_name }} -p:SourceRevisionId=${{ github.sha }}
+          dotnet publish ${{ env.API_PROJECT }} -c Debug --no-restore "-p:InformationalVersion=${GITHUB_REF_NAME}" "-p:SourceRevisionId=${GITHUB_SHA}"
 
       - name: Build ReDoc static HTML
         run: |
@@ -161,8 +161,6 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
-          cache-dependency-path: "${{ env.DOTNET_WORKING_DIRECTORY }}/**/packages.lock.json"
 
       - name: Apply database migrations (Migrator → postgres)
         working-directory: ${{ env.DOTNET_WORKING_DIRECTORY }}
@@ -228,8 +226,6 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
-          cache-dependency-path: "${{ env.DOTNET_WORKING_DIRECTORY }}/**/packages.lock.json"
 
       - name: Restore
         working-directory: ${{ env.DOTNET_WORKING_DIRECTORY }}
@@ -285,8 +281,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: "${{ env.NODE_WORKING_DIRECTORY }}/package-lock.json"
+          package-manager-cache: false
 
       - name: Install dependencies
         working-directory: ${{ env.NODE_WORKING_DIRECTORY }}
@@ -499,16 +494,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # workflow_run defaults to the default branch's checkout, but the
-          # head_branch is what triggered us — be explicit so the script
-          # version matches the source workflow's commit.
-          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
+          # No ref: a workflow_run event checks out the default branch, and the trigger is
+          # limited to main. A ref taken from the event would let the triggering run choose it.
           persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
 
       - name: Download dotnet coverage summary
         if: needs.dotnet-test-and-coverage.result == 'success'
@@ -785,10 +779,12 @@ jobs:
         uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
 
       - name: Add GitHub Pages URL to summary
+        env:
+          PAGE_URL: ${{ steps.deploy-pages.outputs.page_url }}
         run: |
           echo "## GitHub Pages published" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          base="${{ steps.deploy-pages.outputs.page_url }}"
+          base="${PAGE_URL}"
           base="${base%/}"
           echo "- Site home (README): ${base}/" >> "$GITHUB_STEP_SUMMARY"
           echo "- OpenAPI / ReDoc: ${base}/api/" >> "$GITHUB_STEP_SUMMARY"
