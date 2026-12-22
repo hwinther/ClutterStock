@@ -66,23 +66,27 @@ runs:
       GITHUB_WORKSPACE: ${{ github.workspace }}
       WORKING_DIRECTORY: ${{ inputs.working_directory }}
       SCHEMASPY_ACTION_PATH: ${{ github.action_path }}
+      SOLUTION_FILE: ${{ inputs.solution_file }}
+      EF_MIGRATIONS_PROJECT: ${{ inputs.ef_migrations_project }}
+      EF_STARTUP_PROJECT: ${{ inputs.ef_startup_project }}
+      EF_CONTEXT: ${{ inputs.ef_context }}
     run: |
       set -euo pipefail
       db_t=$(echo "${DATABASE_TYPE}" | tr '[:upper:]' '[:lower:]')
       if [[ "${db_t}" == "sqlite" || "${db_t}" == "sqlite3" ]]; then
-        if [[ -z "${{ inputs.ef_migrations_project }}" || -z "${{ inputs.ef_startup_project }}" ]]; then
+        if [[ -z "${EF_MIGRATIONS_PROJECT}" || -z "${EF_STARTUP_PROJECT}" ]]; then
           echo "ef_migrations_project and ef_startup_project are required when database_type=sqlite." >&2
           exit 1
         fi
-        dotnet restore --locked-mode "${{ inputs.solution_file }}"
+        dotnet restore --locked-mode "${SOLUTION_FILE}"
         dotnet tool restore --tool-manifest .config/dotnet-tools.json
         sqlite_path=$(python3 "${SCHEMASPY_ACTION_PATH}/schemaspy_run.py" --print-sqlite-path)
         rm -f "${sqlite_path}"
         ConnectionStrings__ClutterStock="${CONNECTION_STRING}" \
           dotnet ef database update \
-            --project "${{ inputs.ef_migrations_project }}" \
-            --startup-project "${{ inputs.ef_startup_project }}" \
-            --context "${{ inputs.ef_context }}"
+            --project "${EF_MIGRATIONS_PROJECT}" \
+            --startup-project "${EF_STARTUP_PROJECT}" \
+            --context "${EF_CONTEXT}"
       else
         echo "Skipping dotnet restore and EF migrations (database_type is not sqlite); caller is responsible for migrating the target database before invoking this action."
       fi

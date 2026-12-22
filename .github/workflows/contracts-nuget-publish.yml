@@ -50,13 +50,17 @@ jobs:
         run: dotnet pack ${{ env.CONTRACTS_PROJECT }} -c Release --no-restore -o nupkg
 
       - name: Add GitHub Packages NuGet source
+        env:
+          NUGET_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet nuget add source \
-            --username ${{ github.actor }} \
-            --password ${{ secrets.GITHUB_TOKEN }} \
+            --username "${GITHUB_ACTOR}" \
+            --password "${NUGET_TOKEN}" \
             --store-password-in-clear-text \
             --name github \
-            "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+            "https://nuget.pkg.github.com/${GITHUB_REPOSITORY_OWNER}/index.json"
 
       - name: Push to GitHub Packages
-        run: dotnet nuget push nupkg/*.nupkg --source github --skip-duplicate --api-key ${{ secrets.GITHUB_TOKEN }}
+        env:
+          NUGET_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet nuget push nupkg/*.nupkg --source github --skip-duplicate --api-key "${NUGET_TOKEN}"
