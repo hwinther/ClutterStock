@@ -66,6 +66,9 @@
     },
     "gaxios": {
       "rimraf": "6.1.6"
+    },
+    "@stryker-mutator/core": {
+      "minimatch": "11.0.21"
     }
   }
 }
