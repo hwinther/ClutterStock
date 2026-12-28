@@ -30,10 +30,10 @@ internal static class ItemRequestValidation
             yield return new ValidationResult($"Attribute names must have 1 to {MaxAttributeNameLength} characters and not be blank.", ["Attributes"]);
 
         // JSON can carry a null value although the type says string.
-        if (attributes.Values.Any(static value => (string?) value is null || value.Length > MaxAttributeValueLength))
+        if (attributes.Values.Any(static value => value is null || value.Length > MaxAttributeValueLength))
             yield return new ValidationResult($"Attribute values must be strings of at most {MaxAttributeValueLength} characters.", ["Attributes"]);
 
-        if (attributes.Any(static pair => pair.Key.Contains('\0') || ((string?) pair.Value)?.Contains('\0') == true))
+        if (attributes.Any(static pair => pair.Key.Contains('\0') || pair.Value?.Contains('\0') == true))
             yield return new ValidationResult("Attributes must not contain NUL characters.", ["Attributes"]);
     }
 }
