@@ -61,6 +61,17 @@ describe('TuiItemEdit', () => {
     expect(screen.getAllByText('—')).toHaveLength(2)
   })
 
+  it('shows the location of an item inside another item without posting a room', async () => {
+    const { submissions, action } = setup(undefined, {
+      item: { ...item, roomId: null, parentItemId: 3, effectiveRoomId: 20 },
+    })
+    expect(screen.getByText('Cabin')).toBeInTheDocument()
+
+    save()
+    await waitFor(() => expect(action).toHaveBeenCalled())
+    expect(submissions[0]).toMatchObject({ roomId: '' })
+  })
+
   it('names unnamed locations and rooms', () => {
     setup(undefined, {
       locations: [{ id: 1 }] as LocationResponse[],

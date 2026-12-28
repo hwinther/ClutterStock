@@ -1,7 +1,6 @@
 using ClutterStock.Contracts.Items;
 using ClutterStock.Domain.Abstractions;
 using ClutterStock.Domain.Extensions;
-using ClutterStock.Entities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -20,11 +19,18 @@ public class AddItemEndpoint : IEndpoint
                                                                                         IAddItemCommandHandler handler,
                                                                                         CancellationToken cancellationToken)
     {
-        var command = new IAddItemCommandHandler.Command(request.RoomId, request.Name, request.Description, request.Category, request.Notes);
+        var command = new IAddItemCommandHandler.Command(request.GetPlacement(),
+                                                         request.Name,
+                                                         request.Description,
+                                                         request.Category,
+                                                         request.Notes,
+                                                         request.Status?.ToEntity(),
+                                                         request.Quantity,
+                                                         request.Attributes);
         var outcome = await handler.HandleAsync(command, cancellationToken);
         return outcome switch
         {
-            Item item => TypedResults.Created($"{ApiRoutePrefix.V1}/items/{item.Id}", item.ToResponse()),
+            PlacedItem placed => TypedResults.Created($"{ApiRoutePrefix.V1}/items/{placed.Item.Id}", placed.ToResponse()),
             MissingReference missing => missing.ToValidationProblem()
         };
     }

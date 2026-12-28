@@ -1,4 +1,5 @@
 import type { ItemResponse, RoomResponse } from '~/api/client'
+import { getItemRoomId } from '~/lib/item-room'
 
 import { itemsPanelTitle } from './items-panel-title'
 
@@ -30,7 +31,8 @@ export function TuiItemTable({
 
         {items.map((item) => {
           const sel = selectedId === item.id
-          const room = item.roomId != null ? roomById[item.roomId] : undefined
+          const roomId = getItemRoomId(item)
+          const room = roomId != null ? roomById[roomId] : undefined
           const updated = formatShortDate(item.updatedAtUtc ?? item.createdAtUtc)
           return (
             <div

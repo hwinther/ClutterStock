@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFetcher } from 'react-router'
 import type { ItemResponse, LocationResponse, RoomResponse } from '~/api/client'
+import { getItemRoomId } from '~/lib/item-room'
 import { TuiCombobox, type TuiComboboxOption } from './tui-combobox'
 
 type ActionData =
@@ -26,6 +27,7 @@ export function TuiItemEdit({
   const fetcher = useFetcher<ActionData>()
   const submitting = fetcher.state !== 'idle'
   const [validationError, setValidationError] = useState<string | null>(null)
+  // Empty for an item inside another item: it stays there unless a room is picked.
   const [roomId, setRoomId] = useState<number | null>(item.roomId ?? null)
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -120,7 +122,7 @@ export function TuiItemEdit({
             ariaLabel="Room"
           />
         </div>
-        <ReadField label="location" value={resolveLocationName(roomId, rooms, locations)} />
+        <ReadField label="location" value={resolveLocationName(roomId ?? getItemRoomId(item), rooms, locations)} />
         <EditField label="desc" name="description" defaultValue={item.description ?? ''} fullWidth />
         <div className="tui-detail-notes tui-edit-row">
           <span className="tui-detail-label">notes </span>

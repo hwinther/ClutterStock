@@ -17,7 +17,7 @@ namespace ClutterStock.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.7")
+                .HasAnnotation("ProductVersion", "11.0.1")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -29,6 +29,12 @@ namespace ClutterStock.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Attributes")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'{}'::jsonb");
 
                     b.Property<string>("Category")
                         .HasMaxLength(100)
@@ -50,17 +56,41 @@ namespace ClutterStock.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<int>("RoomId")
+                    b.Property<int?>("ParentItemId")
                         .HasColumnType("integer");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<int?>("RoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("InUse");
 
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ParentItemId");
+
                     b.HasIndex("RoomId");
 
-                    b.ToTable("Item", (string)null);
+                    b.ToTable("Item", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Item_NotInsideItself", "\"ParentItemId\" <> \"Id\"");
+
+                            t.HasCheckConstraint("CK_Item_Placement", "num_nonnulls(\"RoomId\", \"ParentItemId\") = 1");
+
+                            t.HasCheckConstraint("CK_Item_Quantity", "\"Quantity\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("ClutterStock.Entities.Location", b =>
@@ -126,11 +156,17 @@ namespace ClutterStock.Infrastructure.Migrations
 
             modelBuilder.Entity("ClutterStock.Entities.Item", b =>
                 {
+                    b.HasOne("ClutterStock.Entities.Item", "ParentItem")
+                        .WithMany("Contents")
+                        .HasForeignKey("ParentItemId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("ClutterStock.Entities.Room", "Room")
                         .WithMany("Items")
                         .HasForeignKey("RoomId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("ParentItem");
 
                     b.Navigation("Room");
                 });
@@ -144,6 +180,11 @@ namespace ClutterStock.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Location");
+                });
+
+            modelBuilder.Entity("ClutterStock.Entities.Item", b =>
+                {
+                    b.Navigation("Contents");
                 });
 
             modelBuilder.Entity("ClutterStock.Entities.Location", b =>

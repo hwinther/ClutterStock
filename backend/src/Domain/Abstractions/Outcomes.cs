@@ -11,6 +11,10 @@ public sealed record EntityNotFound(int Id);
 /// <param name="Id">The id of the deleted row.</param>
 public sealed record Deleted(int Id);
 
+/// <summary>The row was not deleted, because an item that would go with it has other items inside.</summary>
+/// <param name="Id">The id of the row that was to be deleted.</param>
+public sealed record HasContents(int Id);
+
 /// <summary>A foreign key in the request points at a row that does not exist.</summary>
 /// <param name="Property">The entity property holding the key, e.g. <c>RoomId</c>.</param>
 /// <param name="Principal">The table the key points at, e.g. <c>Rooms</c>.</param>
@@ -35,7 +39,7 @@ public union AddOutcome<T>(T, MissingReference);
 public union UpdateOutcome<T>(T, EntityNotFound, MissingReference);
 
 /// <summary>
-///     Result of a delete: <see cref="Deleted" />, or <see cref="EntityNotFound" /> (also when another
-///     request deleted the row first).
+///     Result of a delete: <see cref="Deleted" />, <see cref="EntityNotFound" /> (also when another
+///     request deleted the row first), or <see cref="HasContents" />.
 /// </summary>
-public union DeleteOutcome(Deleted, EntityNotFound);
+public union DeleteOutcome(Deleted, EntityNotFound, HasContents);

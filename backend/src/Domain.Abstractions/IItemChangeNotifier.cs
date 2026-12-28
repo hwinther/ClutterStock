@@ -19,7 +19,7 @@ public interface IItemChangeNotifier
 ///     notifier) handles it.
 /// </summary>
 /// <param name="Id">The affected item id.</param>
-/// <param name="RoomId">The room the item belongs to (allows clients to scope refreshes).</param>
+/// <param name="RoomId">The room the item is in, directly or through other items (allows clients to scope refreshes).</param>
 public closed record ItemChange(int Id, int RoomId);
 
 /// <summary>An item was created.</summary>

@@ -27,6 +27,10 @@ public class DeleteRoomCommandHandler(IAppDbContext context) : IDeleteRoomComman
         {
             return new EntityNotFound(command.Id);
         }
+        catch (RowInUseException)
+        {
+            return new HasContents(command.Id);
+        }
 
         return new Deleted(command.Id);
     }

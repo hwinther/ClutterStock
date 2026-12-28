@@ -207,6 +207,11 @@ public sealed class EntityRecordGenerator : IIncrementalGenerator
         if (type is IArrayTypeSymbol arr && arr.ElementType.SpecialType == SpecialType.System_Byte)
             return "System.Array.Empty<byte>()";
 
+        if (type is INamedTypeSymbol {TypeKind: TypeKind.Class, IsAbstract: false} cls
+            && type.NullableAnnotation != NullableAnnotation.Annotated
+            && cls.InstanceConstructors.Any(static c => c.Parameters.IsEmpty && c.DeclaredAccessibility == Accessibility.Public))
+            return "new()";
+
         if (type.IsReferenceType || type.NullableAnnotation == NullableAnnotation.Annotated)
             return "null";
 

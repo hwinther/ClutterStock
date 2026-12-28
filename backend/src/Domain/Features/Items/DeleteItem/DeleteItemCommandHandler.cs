@@ -18,7 +18,11 @@ public class DeleteItemCommandHandler(IAppDbContext context, IItemChangeNotifier
         if (item is null)
             return new EntityNotFound(command.Id);
 
-        var roomId = item.RoomId;
+        var chain = await context.GetItemAndContainersAsync(command.Id, cancellationToken);
+        if (chain.Count == 0)
+            return new EntityNotFound(command.Id);
+
+        var roomId = PlacedItem.Create(item, chain).EffectiveRoomId;
         context.Items.Remove(item);
         try
         {
@@ -27,6 +31,10 @@ public class DeleteItemCommandHandler(IAppDbContext context, IItemChangeNotifier
         catch (DbUpdateConcurrencyException)
         {
             return new EntityNotFound(command.Id);
+        }
+        catch (RowInUseException)
+        {
+            return new HasContents(command.Id);
         }
 
         await notifier.PublishAsync(new ItemDeleted(command.Id, roomId), cancellationToken);

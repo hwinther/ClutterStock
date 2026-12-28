@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useFetcher } from 'react-router'
 import type { ItemResponse, LocationResponse, RoomResponse } from '~/api/client'
 import { FormField, PanelHeader } from '~/components/panel-ui'
+import { getItemRoomId } from '~/lib/item-room'
 import { inputStyle } from '~/lib/styles'
 
 type ActionData =
@@ -161,15 +162,15 @@ export function ItemEditPanel({
           </FormField>
         )}
 
-        {!isNew && item.roomId != null && (
+        {!isNew && getItemRoomId(item) != null && (
           <>
-            {/* Backend's UpdateItemRequest requires RoomId>=1; the read-only display
-                wouldn't post a value, so carry it through with a hidden input. */}
-            <input type="hidden" name="roomId" value={item.roomId} />
+            {/* The display below posts nothing, so carry the room through with a hidden input.
+                Not for an item inside another item: a room would take it out of there. */}
+            {item.roomId != null && <input type="hidden" name="roomId" value={item.roomId} />}
             <FormField label="Room">
               <div style={{ ...inputStyle, color: 'var(--c-fg-2)', cursor: 'default' }}>
                 {(() => {
-                  const room = rooms.find((r) => r.id === item.roomId)
+                  const room = rooms.find((r) => r.id === getItemRoomId(item))
                   const loc = room?.locationId != null ? locationById[room.locationId] : null
                   return loc ? `${loc.name} / ${room?.name}` : (room?.name ?? '—')
                 })()}
