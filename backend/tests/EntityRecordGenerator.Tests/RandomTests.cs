@@ -10,6 +10,7 @@ public static class RandomTests
         var a = new Item
         {
             Id = 0,
+            Attributes = [],
 #if MSSQL
                 RowVersion = [],
 #endif
@@ -18,7 +19,9 @@ public static class RandomTests
             Description = "desc",
             Name = "name",
             Notes = null,
+            Quantity = 1,
             RoomId = 100,
+            Status = ClutterStock.Entities.ItemStatus.InUse,
             UpdatedAtUtc = DateTime.UtcNow
         };
 
@@ -45,5 +48,6 @@ public static class RandomTests
         Assert.Equal(itemEntity.Name, test2.Name);
         Assert.Equal("notes", test3.Notes);
         Assert.NotNull(test3.Name);
+        Assert.Empty(test3.Attributes);
     }
 }

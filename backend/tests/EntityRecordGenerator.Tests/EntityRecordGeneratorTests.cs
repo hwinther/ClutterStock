@@ -30,6 +30,9 @@ public class EntityRecordGeneratorTests
         Assert.Contains("DateTime CreatedAtUtc", generated);
         Assert.Contains("DateTime UpdatedAtUtc", generated);
 
+        // A non-nullable collection starts empty, not null
+        Assert.Contains("Attributes = new(),", generated);
+
         // No navigation property types in record parameters
         Assert.DoesNotContain("Room Room", generated);
         Assert.DoesNotContain("Location Location", generated);
@@ -107,6 +110,7 @@ public class EntityRecordGeneratorTests
                 public string? Description { get; set; }
                 public string? Category { get; set; }
                 public string? Notes { get; set; }
+                public System.Collections.Generic.Dictionary<string, string> Attributes { get; set; } = new();
                 public System.DateTime CreatedAtUtc { get; set; }
                 public System.DateTime UpdatedAtUtc { get; set; }
                 public Room Room { get; set; } = null!;

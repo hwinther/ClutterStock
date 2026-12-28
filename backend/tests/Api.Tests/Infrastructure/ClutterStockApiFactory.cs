@@ -42,6 +42,10 @@ public sealed class ClutterStockApiFactory : WebApplicationFactory<Program>, IAs
         // synchronously, so AddInfrastructure() sees the container's real connection string.
         builder.UseSetting("ConnectionStrings:ClutterStock", _postgres.GetConnectionString());
 
+        // appsettings.json has a placeholder host here. Trying to publish to it delays every item
+        // write by 5 seconds; blank selects the no-op notifier.
+        builder.UseSetting("Redis:ConnectionString", "");
+
         builder.ConfigureTestServices(services =>
         {
             services.AddAuthentication(TestAuthHandler.SchemeName)

@@ -134,6 +134,16 @@ describe('ItemEditPanel', () => {
       expect(submissions[0]).not.toHaveProperty('roomId')
     })
 
+    it('shows the room of an item inside another item without posting it', async () => {
+      const nested = { ...item, roomId: null, parentItemId: 3, effectiveRoomId: 10 }
+      const { submissions, action } = setup({ item: nested })
+      expect(screen.getByText('Home / Office')).toBeInTheDocument()
+
+      submit('Save changes')
+      await waitFor(() => expect(action).toHaveBeenCalled())
+      expect(submissions[0]).not.toHaveProperty('roomId')
+    })
+
     it("shows the server's error", async () => {
       const { onSaved } = setup({ item }, () => ({ ok: false, error: 'Conflict' }))
       submit('Save changes')

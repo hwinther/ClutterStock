@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useRouteLoaderData } from 'react-router'
 import type { ItemResponse, LocationResponse, RoomResponse } from '~/api/client'
+import { getItemRoomId } from '~/lib/item-room'
 import type { SessionUser } from '~/lib/session.server'
 
 type Line = { kind: 'in' | 'out' | 'err' | 'info'; text: string }
@@ -203,7 +204,7 @@ function listRooms(rooms: RoomResponse[], locations: LocationResponse[], items: 
   }
   for (const r of rooms) {
     const loc = r.locationId != null ? locationById.get(r.locationId) : null
-    const count = items.filter((i) => i.roomId === r.id).length
+    const count = items.filter((i) => getItemRoomId(i) === r.id).length
     lines.push({
       kind: 'out',
       text: pad(String(r.id ?? '—'), 5) + pad(loc?.name ?? '—', 22) + pad(r.name ?? '—', 24) + String(count),
@@ -224,7 +225,8 @@ function listItems(items: ItemResponse[], rooms: RoomResponse[]): Line[] {
   const max = 200
   const head = items.slice(0, max)
   for (const it of head) {
-    const room = it.roomId != null ? roomById.get(it.roomId) : null
+    const roomId = getItemRoomId(it)
+    const room = roomId != null ? roomById.get(roomId) : null
     lines.push({
       kind: 'out',
       text:

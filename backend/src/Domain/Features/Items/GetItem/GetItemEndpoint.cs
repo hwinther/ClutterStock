@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using ClutterStock.Contracts.Items;
 using ClutterStock.Domain.Abstractions;
 using ClutterStock.Domain.Extensions;
-using ClutterStock.Entities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -24,7 +23,7 @@ public class GetItemEndpoint : IEndpoint
         var outcome = await handler.HandleAsync(new IGetItemQueryHandler.Query(id), cancellationToken);
         return outcome switch
         {
-            Item item => TypedResults.Ok(item.ToResponse()),
+            PlacedItem item => TypedResults.Ok(item.ToResponse()),
             EntityNotFound => TypedResults.NotFound()
         };
     }

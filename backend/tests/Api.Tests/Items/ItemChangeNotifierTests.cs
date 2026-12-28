@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using ClutterStock.Api.Tests.Database;
 using ClutterStock.Domain.Abstractions;
+using ClutterStock.Domain.Features.Items;
 using ClutterStock.Domain.Features.Items.AddItem;
 using ClutterStock.Domain.Features.Items.DeleteItem;
 using ClutterStock.Domain.Features.Items.UpdateItem;
@@ -51,11 +52,11 @@ public sealed class ItemChangeNotifierTests : IAsyncLifetime
         var roomId = await SeedRoomAsync();
         var handler = new AddItemCommandHandler(_context, _notifier);
 
-        var item = Assert.IsType<Item>((await handler.HandleAsync(new IAddItemCommandHandler.Command(roomId, "Drill", null, null, null), Ct)).Value);
+        var item = Assert.IsType<PlacedItem>((await handler.HandleAsync(new IAddItemCommandHandler.Command(new InRoom(roomId), "Drill", null, null, null), Ct)).Value);
 
         var change = Assert.Single(_notifier.Published);
         Assert.IsType<ItemCreated>(change);
-        Assert.Equal(item.Id, change.Id);
+        Assert.Equal(item.Item.Id, change.Id);
         Assert.Equal(roomId, change.RoomId);
     }
 
@@ -64,17 +65,17 @@ public sealed class ItemChangeNotifierTests : IAsyncLifetime
     {
         var roomId = await SeedRoomAsync();
         var added = await new AddItemCommandHandler(_context, _notifier)
-            .HandleAsync(new IAddItemCommandHandler.Command(roomId, "Original", null, null, null), Ct);
-        var item = Assert.IsType<Item>(added.Value);
+            .HandleAsync(new IAddItemCommandHandler.Command(new InRoom(roomId), "Original", null, null, null), Ct);
+        var item = Assert.IsType<PlacedItem>(added.Value);
 
         _notifier.Published.Clear();
 
         await new UpdateItemCommandHandler(_context, _notifier)
-            .HandleAsync(new IUpdateItemCommandHandler.Command(item.Id, roomId, "Renamed", null, null, null), Ct);
+            .HandleAsync(new IUpdateItemCommandHandler.Command(item.Item.Id, new InRoom(roomId), "Renamed", null, null, null), Ct);
 
         var change = Assert.Single(_notifier.Published);
         Assert.IsType<ItemUpdated>(change);
-        Assert.Equal(item.Id, change.Id);
+        Assert.Equal(item.Item.Id, change.Id);
         Assert.Equal(roomId, change.RoomId);
     }
 
@@ -83,19 +84,37 @@ public sealed class ItemChangeNotifierTests : IAsyncLifetime
     {
         var roomId = await SeedRoomAsync();
         var added = await new AddItemCommandHandler(_context, _notifier)
-            .HandleAsync(new IAddItemCommandHandler.Command(roomId, "Throwaway", null, null, null), Ct);
-        var item = Assert.IsType<Item>(added.Value);
+            .HandleAsync(new IAddItemCommandHandler.Command(new InRoom(roomId), "Throwaway", null, null, null), Ct);
+        var item = Assert.IsType<PlacedItem>(added.Value);
 
         _notifier.Published.Clear();
 
         var deleted = await new DeleteItemCommandHandler(_context, _notifier)
-            .HandleAsync(new IDeleteItemCommandHandler.Command(item.Id), Ct);
+            .HandleAsync(new IDeleteItemCommandHandler.Command(item.Item.Id), Ct);
 
         Assert.True(deleted is Deleted);
         var change = Assert.Single(_notifier.Published);
         Assert.IsType<ItemDeleted>(change);
-        Assert.Equal(item.Id, change.Id);
+        Assert.Equal(item.Item.Id, change.Id);
         Assert.Equal(roomId, change.RoomId);
+    }
+
+    [Fact]
+    public async Task NestedItem_PublishesTheRoomItIsEffectivelyIn()
+    {
+        var roomId = await SeedRoomAsync();
+        var add = new AddItemCommandHandler(_context, _notifier);
+        var box = Assert.IsType<PlacedItem>((await add.HandleAsync(new IAddItemCommandHandler.Command(new InRoom(roomId), "Box", null, null, null), Ct)).Value);
+        var cable = Assert.IsType<PlacedItem>((await add.HandleAsync(new IAddItemCommandHandler.Command(new InItem(box.Item.Id), "Cable", null, null, null), Ct)).Value);
+
+        await new UpdateItemCommandHandler(_context, _notifier)
+            .HandleAsync(new IUpdateItemCommandHandler.Command(cable.Item.Id, null, "Long cable", null, null, null), Ct);
+
+        await new DeleteItemCommandHandler(_context, _notifier)
+            .HandleAsync(new IDeleteItemCommandHandler.Command(cable.Item.Id), Ct);
+
+        Assert.Equal(4, _notifier.Published.Count);
+        Assert.All(_notifier.Published, change => Assert.Equal(roomId, change.RoomId));
     }
 
     [Fact]

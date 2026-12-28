@@ -24,6 +24,6 @@ public class Room : ConcurrencyEntity
     /// <summary>Navigation property to the location containing this room</summary>
     public Location Location { get; set; } = null!;
 
-    /// <summary>Collection of items within this room</summary>
+    /// <summary>Collection of items directly in this room, not those inside other items</summary>
     public ICollection<Item> Items { get; set; } = new List<Item>();
 }

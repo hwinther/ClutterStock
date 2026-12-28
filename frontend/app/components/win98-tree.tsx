@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ItemResponse, LocationResponse, RoomResponse } from '~/api/client'
+import { getItemRoomId } from '~/lib/item-room'
 
 export function Win98Tree({
   locations,
@@ -80,7 +81,7 @@ export function Win98Tree({
                 {!isCollapsed && (
                   <div className="win98-tree-indent">
                     {locRooms.map((room) => {
-                      const count = items.filter((i) => i.roomId === room.id).length
+                      const count = items.filter((i) => getItemRoomId(i) === room.id).length
                       const selected = filterRoomId === room.id
                       return (
                         <Row

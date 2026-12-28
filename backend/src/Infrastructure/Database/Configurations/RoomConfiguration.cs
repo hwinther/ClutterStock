@@ -30,6 +30,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.HasMany(static e => e.Items)
                .WithOne(static e => e.Room)
                .HasForeignKey(static e => e.RoomId)
-               .IsRequired();
+               .IsRequired(false)
+               .OnDelete(DeleteBehavior.Cascade);
     }
 }

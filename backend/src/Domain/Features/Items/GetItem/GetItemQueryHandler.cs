@@ -1,25 +1,23 @@
 using ClutterStock.Domain.Abstractions;
-using ClutterStock.Entities;
-using Microsoft.EntityFrameworkCore;
 
 namespace ClutterStock.Domain.Features.Items.GetItem;
 
 public interface IGetItemQueryHandler : IQueryHandler
 {
-    Task<Found<Item>> HandleAsync(Query query, CancellationToken cancellationToken = default);
+    Task<Found<PlacedItem>> HandleAsync(Query query, CancellationToken cancellationToken = default);
 
     record Query(int Id);
 }
 
 public class GetItemQueryHandler(IAppDbContext context) : IGetItemQueryHandler
 {
-    public async Task<Found<Item>> HandleAsync(IGetItemQueryHandler.Query query, CancellationToken cancellationToken = default)
+    public async Task<Found<PlacedItem>> HandleAsync(IGetItemQueryHandler.Query query, CancellationToken cancellationToken = default)
     {
-        var item = await context.Items
-                            .FirstOrDefaultAsync(i => i.Id == query.Id, cancellationToken);
+        var chain = await context.GetItemAndContainersAsync(query.Id, cancellationToken);
+        var item = chain.FirstOrDefault(i => i.Id == query.Id);
         if (item is null)
             return new EntityNotFound(query.Id);
 
-        return item;
+        return PlacedItem.Create(item, chain);
     }
 }

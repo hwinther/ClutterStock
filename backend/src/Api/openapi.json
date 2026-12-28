@@ -142,7 +142,7 @@
         "tags": [
           "Items"
         ],
-        "description": "Deletes an item by id.",
+        "description": "Deletes an item by id. An item with other items inside is not deleted (409).",
         "parameters": [
           {
             "name": "id",
@@ -162,6 +162,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -283,7 +293,7 @@
         "tags": [
           "Items"
         ],
-        "description": "Updates an existing item by id.",
+        "description": "Updates an existing item by id. Placement, status, quantity and attributes keep their value when left out.",
         "parameters": [
           {
             "name": "id",
@@ -330,6 +340,85 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/items/{id}/contents": {
+      "get": {
+        "tags": [
+          "Items"
+        ],
+        "description": "Returns the items directly inside an item.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClutterStock.Contracts.Items.ItemResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Http.HttpValidationProblemDetails"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized",
@@ -500,7 +589,7 @@
         "tags": [
           "Locations"
         ],
-        "description": "Deletes a location by id.",
+        "description": "Deletes a location with its rooms and the items directly in them. If one of the items has other items inside, nothing is deleted (409).",
         "parameters": [
           {
             "name": "id",
@@ -520,6 +609,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -858,7 +957,7 @@
         "tags": [
           "Rooms"
         ],
-        "description": "Deletes a room by id.",
+        "description": "Deletes a room and the items directly in it. If one of them has other items inside, nothing is deleted (409).",
         "parameters": [
           {
             "name": "id",
@@ -878,6 +977,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -1153,8 +1262,9 @@
             "maximum": 2147483647,
             "minimum": 1,
             "type": "integer",
-            "description": "Id of the room this item belongs to.",
+            "description": "Id of the room this item is directly in. Set either this or ParentItemId.",
             "format": "int32",
+            "nullable": true,
             "example": 1
           },
           "name": {
@@ -1187,6 +1297,35 @@
             "description": "Optional free-form notes.",
             "nullable": true,
             "example": "Needs new shade"
+          },
+          "parentItemId": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "description": "Id of the item this item is inside, instead of RoomId.",
+            "format": "int32",
+            "nullable": true,
+            "example": 7
+          },
+          "status": {
+            "$ref": "#/components/schemas/ClutterStock.Contracts.Items.ItemStatus"
+          },
+          "quantity": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "description": "How many there are; 1 when left out.",
+            "format": "int32",
+            "nullable": true,
+            "example": 1
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Free-form string pairs, e.g. socket=AM4 (at most 50; names up to 100 and values up to 500 characters).",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -1203,8 +1342,9 @@
           },
           "roomId": {
             "type": "integer",
-            "description": "Id of the room this item belongs to.",
+            "description": "Id of the room this item is directly in; null when it is inside another item.",
             "format": "int32",
+            "nullable": true,
             "example": 1
           },
           "name": {
@@ -1243,10 +1383,49 @@
             "format": "date-time",
             "nullable": true,
             "example": "2024-02-01T14:00:00Z"
+          },
+          "parentItemId": {
+            "type": "integer",
+            "description": "Id of the item this item is inside; null when it is directly in a room.",
+            "format": "int32",
+            "nullable": true,
+            "example": 7
+          },
+          "effectiveRoomId": {
+            "type": "integer",
+            "description": "Id of the room the item is in, directly or through the items around it.",
+            "format": "int32",
+            "example": 1
+          },
+          "status": {
+            "$ref": "#/components/schemas/ClutterStock.Contracts.Items.ItemStatus"
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "How many there are.",
+            "format": "int32",
+            "example": 1
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Free-form string pairs, e.g. socket=AM4.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
         "description": "Response payload for an item."
+      },
+      "ClutterStock.Contracts.Items.ItemStatus": {
+        "enum": [
+          "InUse",
+          "Stored",
+          "Disposed"
+        ],
+        "type": "string",
+        "description": "What is happening with an item."
       },
       "ClutterStock.Contracts.Items.UpdateItemRequest": {
         "required": [
@@ -1258,8 +1437,9 @@
             "maximum": 2147483647,
             "minimum": 1,
             "type": "integer",
-            "description": "Id of the room this item belongs to.",
+            "description": "Id of the room to put this item directly in. Leave out both this and ParentItemId to keep the item where it is.",
             "format": "int32",
+            "nullable": true,
             "example": 1
           },
           "name": {
@@ -1292,6 +1472,35 @@
             "description": "Optional free-form notes.",
             "nullable": true,
             "example": "Needs new shade"
+          },
+          "parentItemId": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "description": "Id of the item to put this item inside, instead of RoomId.",
+            "format": "int32",
+            "nullable": true,
+            "example": 7
+          },
+          "status": {
+            "$ref": "#/components/schemas/ClutterStock.Contracts.Items.ItemStatus"
+          },
+          "quantity": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "description": "How many there are; unchanged when left out.",
+            "format": "int32",
+            "nullable": true,
+            "example": 1
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Free-form string pairs that replace all existing ones (at most 50; names up to 100 and values up to 500 characters); unchanged when left out.",
+            "nullable": true
           }
         },
         "additionalProperties": false,

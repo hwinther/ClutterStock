@@ -209,7 +209,7 @@ export interface paths {
                 };
             };
         };
-        /** @description Updates an existing item by id. */
+        /** @description Updates an existing item by id. Placement, status, quantity and attributes keep their value when left out. */
         put: {
             parameters: {
                 query?: never;
@@ -280,7 +280,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** @description Deletes an item by id. */
+        /** @description Deletes an item by id. An item with other items inside is not deleted (409). */
         delete: {
             parameters: {
                 query?: never;
@@ -333,6 +333,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
                 /** @description Server Error */
                 500: {
                     headers: {
@@ -344,6 +353,87 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{id}/contents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Returns the items directly inside an item. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClutterStock.Contracts.Items.ItemResponse"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Http.HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -625,7 +715,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** @description Deletes a location by id. */
+        /** @description Deletes a location with its rooms and the items directly in them. If one of the items has other items inside, nothing is deleted (409). */
         delete: {
             parameters: {
                 query?: never;
@@ -677,6 +767,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
                 /** @description Server Error */
                 500: {
@@ -970,7 +1069,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** @description Deletes a room by id. */
+        /** @description Deletes a room and the items directly in it. If one of them has other items inside, nothing is deleted (409). */
         delete: {
             parameters: {
                 query?: never;
@@ -1022,6 +1121,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
                 /** @description Server Error */
                 500: {
@@ -1119,10 +1227,10 @@ export interface components {
         "ClutterStock.Contracts.Items.AddItemRequest": {
             /**
              * Format: int32
-             * @description Id of the room this item belongs to.
+             * @description Id of the room this item is directly in. Set either this or ParentItemId.
              * @example 1
              */
-            roomId?: number;
+            roomId?: number | null;
             /**
              * @description Display name of the item.
              * @example Vintage Lamp
@@ -1143,6 +1251,23 @@ export interface components {
              * @example Needs new shade
              */
             notes?: string | null;
+            /**
+             * Format: int32
+             * @description Id of the item this item is inside, instead of RoomId.
+             * @example 7
+             */
+            parentItemId?: number | null;
+            status?: components["schemas"]["ClutterStock.Contracts.Items.ItemStatus"];
+            /**
+             * Format: int32
+             * @description How many there are; 1 when left out.
+             * @example 1
+             */
+            quantity?: number | null;
+            /** @description Free-form string pairs, e.g. socket=AM4 (at most 50; names up to 100 and values up to 500 characters). */
+            attributes?: {
+                [key: string]: string;
+            } | null;
         };
         /** @description Response payload for an item. */
         "ClutterStock.Contracts.Items.ItemResponse": {
@@ -1154,10 +1279,10 @@ export interface components {
             id?: number;
             /**
              * Format: int32
-             * @description Id of the room this item belongs to.
+             * @description Id of the room this item is directly in; null when it is inside another item.
              * @example 1
              */
-            roomId?: number;
+            roomId?: number | null;
             /**
              * @description Display name of the item.
              * @example Vintage Lamp
@@ -1190,15 +1315,43 @@ export interface components {
              * @example 2024-02-01T14:00:00Z
              */
             updatedAtUtc?: string | null;
+            /**
+             * Format: int32
+             * @description Id of the item this item is inside; null when it is directly in a room.
+             * @example 7
+             */
+            parentItemId?: number | null;
+            /**
+             * Format: int32
+             * @description Id of the room the item is in, directly or through the items around it.
+             * @example 1
+             */
+            effectiveRoomId?: number;
+            status?: components["schemas"]["ClutterStock.Contracts.Items.ItemStatus"];
+            /**
+             * Format: int32
+             * @description How many there are.
+             * @example 1
+             */
+            quantity?: number;
+            /** @description Free-form string pairs, e.g. socket=AM4. */
+            attributes?: {
+                [key: string]: string;
+            } | null;
         };
+        /**
+         * @description What is happening with an item.
+         * @enum {string}
+         */
+        "ClutterStock.Contracts.Items.ItemStatus": ClutterStockContractsItemsItemStatus;
         /** @description Request body for updating an item. Id is provided in the route. */
         "ClutterStock.Contracts.Items.UpdateItemRequest": {
             /**
              * Format: int32
-             * @description Id of the room this item belongs to.
+             * @description Id of the room to put this item directly in. Leave out both this and ParentItemId to keep the item where it is.
              * @example 1
              */
-            roomId?: number;
+            roomId?: number | null;
             /**
              * @description Display name of the item.
              * @example Vintage Lamp
@@ -1219,6 +1372,23 @@ export interface components {
              * @example Needs new shade
              */
             notes?: string | null;
+            /**
+             * Format: int32
+             * @description Id of the item to put this item inside, instead of RoomId.
+             * @example 7
+             */
+            parentItemId?: number | null;
+            status?: components["schemas"]["ClutterStock.Contracts.Items.ItemStatus"];
+            /**
+             * Format: int32
+             * @description How many there are; unchanged when left out.
+             * @example 1
+             */
+            quantity?: number | null;
+            /** @description Free-form string pairs that replace all existing ones (at most 50; names up to 100 and values up to 500 characters); unchanged when left out. */
+            attributes?: {
+                [key: string]: string;
+            } | null;
         };
         /** @description Request body for creating a location. */
         "ClutterStock.Contracts.Locations.AddLocationRequest": {
@@ -1383,4 +1553,9 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
+export enum ClutterStockContractsItemsItemStatus {
+    InUse = "InUse",
+    Stored = "Stored",
+    Disposed = "Disposed"
+}
 export type operations = Record<string, never>;

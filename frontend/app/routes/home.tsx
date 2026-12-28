@@ -31,6 +31,7 @@ import { Win98Tree } from '~/components/win98-tree'
 import { TuiSearchBar } from '~/components/tui-search-bar'
 import { HelpOverlay } from '~/components/help-overlay'
 import { TuiTerminal } from '~/components/tui-terminal'
+import { getItemRoomId } from '~/lib/item-room'
 import { relativeTime } from '~/lib/time'
 import { useTheme } from '~/lib/theme'
 import { getVersionLine } from '~/lib/version'
@@ -153,7 +154,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
   const search = searchTerm.trim().toLowerCase()
   const visibleItems = items.filter((item) => {
-    if (filterRoomId !== null && item.roomId !== filterRoomId) return false
+    if (filterRoomId !== null && getItemRoomId(item) !== filterRoomId) return false
     if (filterCategory !== null && item.category !== filterCategory) return false
     if (search) {
       const haystack =
@@ -169,7 +170,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const defaultNewRoomId = filterRoomId ?? rooms[0]?.id ?? undefined
 
   const focusedItem = panel?.mode === 'view' || panel?.mode === 'edit' ? panel.item : null
-  const viewRoom = focusedItem?.roomId != null ? roomById[focusedItem.roomId] : null
+  const viewRoomId = focusedItem ? getItemRoomId(focusedItem) : null
+  const viewRoom = viewRoomId != null ? roomById[viewRoomId] : null
   const viewLocation = viewRoom?.locationId != null ? locationById[viewRoom.locationId] : null
 
   const openNewItem = useCallback(() => {
@@ -555,7 +557,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         <SidebarRow
                           key={room.id}
                           label={room.name ?? 'Room'}
-                          count={items.filter((i) => i.roomId === room.id).length}
+                          count={items.filter((i) => getItemRoomId(i) === room.id).length}
                           active={filterRoomId === room.id}
                           onClick={() => {
                             setFilterRoomId(filterRoomId === room.id ? null : room.id!)
@@ -734,7 +736,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   <tbody>
                     {visibleItems.map((item) => {
                       const isSelected = panel?.mode === 'view' && panel.item.id === item.id
-                      const room = item.roomId != null ? roomById[item.roomId] : null
+                      const roomId = getItemRoomId(item)
+                      const room = roomId != null ? roomById[roomId] : null
                       return (
                         <tr
                           key={item.id}
